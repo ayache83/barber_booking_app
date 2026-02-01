@@ -3,7 +3,9 @@ class Appointment {
   final String shopId;
   final String clientId;
   final String customerName;
+  final String serviceId;
   final String serviceName;
+  final String? barberId;
   final String barberName;
   final DateTime scheduledAt;
   final String status;
@@ -14,7 +16,9 @@ class Appointment {
     required this.shopId,
     required this.clientId,
     required this.customerName,
+    required this.serviceId,
     required this.serviceName,
+    this.barberId,
     required this.barberName,
     required this.scheduledAt,
     required this.status,
@@ -22,18 +26,15 @@ class Appointment {
   });
 
   factory Appointment.fromMap(Map<String, dynamic> map) {
-    // Extract shop name from joined barber_shops if available
     String sName = 'خدمة';
+    String sId = map['serviceid'] ?? map['service_id'] ?? '';
 
     if (map['barber_shops'] != null) {
       final shopData = map['barber_shops'] as Map<String, dynamic>;
-
-      // Try to find service name in the shop's services list using the ID
-      final serviceId = map['service_id'] ?? map['serviceid'];
-      if (serviceId != null && shopData['services'] != null) {
+      if (sId.isNotEmpty && shopData['services'] != null) {
         final services = shopData['services'] as List;
         final service = services.firstWhere(
-          (s) => s['id'] == serviceId,
+          (s) => s['id'] == sId,
           orElse: () => null,
         );
         if (service != null) {
@@ -42,8 +43,8 @@ class Appointment {
       }
     }
 
-    if (sName == 'خدمة') {
-      sName = map['service_id'] ?? map['serviceid'] ?? 'خدمة';
+    if (sName == 'خدمة' && sId.isNotEmpty) {
+      // If we don't have the join, just use the ID as name for now or keep 'خدمة'
     }
 
     return Appointment(
@@ -52,9 +53,10 @@ class Appointment {
       clientId: map['userid'] ?? map['user_id'] ?? '',
       customerName:
           map['user_name'] ?? map['customer_name'] ?? map['userid'] ?? 'عميل',
+      serviceId: sId,
       serviceName: sName,
-      barberName:
-          map['barber_name'] ?? map['barber_id'] ?? map['barberid'] ?? 'الحلاق',
+      barberId: map['barber_id'] ?? map['barberid'],
+      barberName: map['barber_name'] ?? 'الحلاق',
       scheduledAt: DateTime.parse(
         map['appointment_date'] ??
             map['appointmentdate'] ??
@@ -70,8 +72,8 @@ class Appointment {
       'id': id,
       'barber_shop_id': shopId,
       'userid': clientId,
-      'serviceid': serviceName,
-      'barber_id': barberName,
+      'serviceid': serviceId,
+      'barber_id': barberId,
       'appointmentdate': scheduledAt.toIso8601String(),
       'status': status,
       'price': price,

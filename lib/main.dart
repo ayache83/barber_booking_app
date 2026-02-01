@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -30,12 +31,26 @@ void main() async {
 
   // تهيئة Firebase للتنبيهات الخارجية (مع معالجة الخطأ إذا لم تكتمل الإعدادات اليدوية)
   try {
-    await Firebase.initializeApp();
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    await NotificationService.initialize();
+    if (kIsWeb) {
+      // إعدادات الويب تتطلب FirebaseOptions يدوية. يمكنك جلبها من لوحة تحكم فيربيز.
+      // للهواتف (أندرويد/آيفون)، يتم التعرف عليها تلقائياً من الملفات التي أضفناها.
+      await Firebase.initializeApp(
+        options: const FirebaseOptions(
+          apiKey: "AIzaSyDp5F7H-H1enEQB3GozYHjQoUGXW9oaNS8", // مستخرج من ملفك
+          appId: "1:773430018393:web:ضع_هنا_معرف_الويب", // يجب جلبه من فيربيز
+          messagingSenderId: "773430018393", // مستخرج من ملفك
+          projectId: "barber-booking-app-6e0f9", // مستخرج من ملفك
+          storageBucket: "barber-booking-app-6e0f9.firebasestorage.app",
+        ),
+      );
+    } else {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      await NotificationService.initialize();
+    }
   } catch (e) {
     print(
-      'Firebase initialization failed: $e. Make sure google-services.json is added.',
+      'Firebase initialization failed: $e. Make sure google-services.json is added for Android or FirebaseOptions for Web.',
     );
   }
 
